@@ -69,11 +69,11 @@ data "aws_iam_policy_document" "ecs_tasks_assume_role" {
 }
 
 resource "aws_iam_role" "ecs_execution" {
-  name               = "${var.project_name}-ecs-execution-role"
+  name               = "${var.project_name}-${var.environment}-ecs-execution-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume_role.json
 
   tags = {
-    Name = "${var.project_name}-ecs-execution-role"
+    Name = "${var.project_name}-${var.environment}-ecs-execution-role"
   }
 }
 
@@ -83,10 +83,10 @@ resource "aws_iam_role_policy_attachment" "ecs_execution" {
 }
 
 resource "aws_iam_role" "ecs_task" {
-  name               = "${var.project_name}-ecs-task-role"
+  name               = "${var.project_name}-${var.environment}-ecs-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume_role.json
 
   tags = {
-    Name = "${var.project_name}-ecs-task-role"
+    Name = "${var.project_name}-${var.environment}-ecs-task-role"
   }
 }
