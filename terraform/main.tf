@@ -1,0 +1,40 @@
+locals {
+  environment_config = {
+    dev = {
+      vpc_cidr = "10.10.0.0/16"
+    }
+    staging = {
+      vpc_cidr = "10.20.0.0/16"
+    }
+    production = {
+      vpc_cidr = "10.30.0.0/16"
+    }
+  }
+
+  selected_environment = lookup(
+    local.environment_config,
+    terraform.workspace,
+    local.environment_config["dev"]
+  )
+
+  subnet_prefix = split(".", local.selected_environment.vpc_cidr)[1]
+}
+
+module "networking" {
+  source = "./modules/networking"
+
+  project_name = var.project_name
+  vpc_cidr     = local.selected_environment.vpc_cidr
+
+  public_subnet_cidrs = [
+    "10.${local.subnet_prefix}.1.0/24",
+    "10.${local.subnet_prefix}.2.0/24"
+  ]
+
+  private_subnet_cidrs = [
+    "10.${local.subnet_prefix}.11.0/24",
+    "10.${local.subnet_prefix}.12.0/24"
+  ]
+
+  enable_nat_gateway = false
+}
