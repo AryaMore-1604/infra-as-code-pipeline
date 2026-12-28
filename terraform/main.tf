@@ -11,11 +11,12 @@ locals {
     }
   }
 
-  selected_environment = lookup(
-    local.environment_config,
-    terraform.workspace,
-    local.environment_config["dev"]
-  )
+  environment_name = contains(
+    keys(local.environment_config),
+    terraform.workspace
+  ) ? terraform.workspace : "dev"
+
+  selected_environment = local.environment_config[local.environment_name]
 
   subnet_prefix = split(".", local.selected_environment.vpc_cidr)[1]
 }
@@ -45,4 +46,12 @@ module "security" {
   project_name   = var.project_name
   vpc_id         = module.networking.vpc_id
   container_port = 8000
+}
+
+
+module "compute" {
+  source = "./modules/compute"
+
+  project_name = var.project_name
+  environment  = local.environment_name
 }
