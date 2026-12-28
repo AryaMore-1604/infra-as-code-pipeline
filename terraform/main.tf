@@ -38,3 +38,11 @@ module "networking" {
 
   enable_nat_gateway = false
 }
+
+module "security" {
+  source = "./modules/security"
+
+  project_name   = var.project_name
+  vpc_id         = module.networking.vpc_id
+  container_port = 8000
+}
