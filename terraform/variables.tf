@@ -9,9 +9,3 @@ variable "project_name" {
   type        = string
   default     = "infra-as-code-pipeline"
 }
-
-variable "environment" {
-  description = "Deployment environment"
-  type        = string
-  default     = "dev"
-}
