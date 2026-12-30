@@ -62,9 +62,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
-    sid       = "PublishProjectImages"
-    effect    = "Allow"
-    actions   = [
+    sid    = "PublishProjectImages"
+    effect = "Allow"
+    actions = [
       "ecr:BatchCheckLayerAvailability",
       "ecr:CompleteLayerUpload",
       "ecr:DescribeImages",
@@ -87,9 +87,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
-    sid       = "ManageProjectServices"
-    effect    = "Allow"
-    actions   = [
+    sid    = "ManageProjectServices"
+    effect = "Allow"
+    actions = [
       "ecs:DescribeServices",
       "ecs:UpdateService"
     ]
@@ -118,9 +118,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
-    sid       = "PassOnlyProjectTaskRoles"
-    effect    = "Allow"
-    actions   = ["iam:PassRole"]
+    sid     = "PassOnlyProjectTaskRoles"
+    effect  = "Allow"
+    actions = ["iam:PassRole"]
     resources = [
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/infra-as-code-pipeline-*-ecs-execution-role",
       "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/infra-as-code-pipeline-*-ecs-task-role"
