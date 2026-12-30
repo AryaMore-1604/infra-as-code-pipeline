@@ -62,7 +62,8 @@ jobs:
     name: Deploy tested pull request to staging
     if: >-
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.AWS_ROLE_ARN != ''
     needs: validate
     runs-on: ubuntu-latest
     environment: staging
@@ -141,7 +142,7 @@ jobs:
 
   deploy-production:
     name: Deploy main branch to production
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
     needs: validate
     runs-on: ubuntu-latest
     environment: production
