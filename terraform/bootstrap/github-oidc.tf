@@ -62,9 +62,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
-    sid    = "PublishProjectImages"
-    effect = "Allow"
-    actions = [
+    sid       = "PublishProjectImages"
+    effect    = "Allow"
+    actions   = [
       "ecr:BatchCheckLayerAvailability",
       "ecr:CompleteLayerUpload",
       "ecr:DescribeImages",
@@ -87,9 +87,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
-    sid    = "ManageProjectServices"
-    effect = "Allow"
-    actions = [
+    sid       = "ManageProjectServices"
+    effect    = "Allow"
+    actions   = [
       "ecs:DescribeServices",
       "ecs:UpdateService"
     ]
