@@ -111,26 +111,30 @@ jobs:
           container-name: ${{ env.CONTAINER_NAME }}
           image: ${{ steps.image.outputs.uri }}
       - name: Update ECS service
+        id: deploy
         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.render.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: false
-      - name: Verify ALB health within five minutes
+          wait-for-service-stability: true
+          wait-for-minutes: 5
+      - name: Verify deployed revision and ALB health
+        env:
+          DEPLOYED_TASK_DEFINITION: ${{ steps.deploy.outputs.task-definition-arn }}
         run: |
           set -euo pipefail
+          ACTIVE_TASK_DEFINITION="$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].taskDefinition' --output text)"
+          if [ "$ACTIVE_TASK_DEFINITION" != "$DEPLOYED_TASK_DEFINITION" ]; then
+            echo "The new task definition did not become the active service revision."
+            echo "Expected: $DEPLOYED_TASK_DEFINITION"
+            echo "Active:   $ACTIVE_TASK_DEFINITION"
+            exit 1
+          fi
           TARGET_GROUP_ARN="$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].loadBalancers[0].targetGroupArn' --output text)"
           LOAD_BALANCER_ARN="$(aws elbv2 describe-target-groups --target-group-arns "$TARGET_GROUP_ARN" --query 'TargetGroups[0].LoadBalancerArns[0]' --output text)"
           ALB_DNS="$(aws elbv2 describe-load-balancers --load-balancer-arns "$LOAD_BALANCER_ARN" --query 'LoadBalancers[0].DNSName' --output text)"
-          deadline=$((SECONDS + 300))
-          until curl --fail --silent "http://$ALB_DNS/health"; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "Staging health check did not pass within five minutes."
-              exit 1
-            fi
-            sleep 10
-          done
+          curl --fail --show-error --retry 5 --retry-delay 5 --retry-connrefused "http://$ALB_DNS/health"
       - name: Roll back to previous task definition
         if: failure() && steps.previous.outputs.task_definition != ''
         env:
@@ -188,26 +192,30 @@ jobs:
           container-name: ${{ env.CONTAINER_NAME }}
           image: ${{ steps.image.outputs.uri }}
       - name: Update ECS service
+        id: deploy
         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.render.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: false
-      - name: Verify ALB health within five minutes
+          wait-for-service-stability: true
+          wait-for-minutes: 5
+      - name: Verify deployed revision and ALB health
+        env:
+          DEPLOYED_TASK_DEFINITION: ${{ steps.deploy.outputs.task-definition-arn }}
         run: |
           set -euo pipefail
+          ACTIVE_TASK_DEFINITION="$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].taskDefinition' --output text)"
+          if [ "$ACTIVE_TASK_DEFINITION" != "$DEPLOYED_TASK_DEFINITION" ]; then
+            echo "The new task definition did not become the active service revision."
+            echo "Expected: $DEPLOYED_TASK_DEFINITION"
+            echo "Active:   $ACTIVE_TASK_DEFINITION"
+            exit 1
+          fi
           TARGET_GROUP_ARN="$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].loadBalancers[0].targetGroupArn' --output text)"
           LOAD_BALANCER_ARN="$(aws elbv2 describe-target-groups --target-group-arns "$TARGET_GROUP_ARN" --query 'TargetGroups[0].LoadBalancerArns[0]' --output text)"
           ALB_DNS="$(aws elbv2 describe-load-balancers --load-balancer-arns "$LOAD_BALANCER_ARN" --query 'LoadBalancers[0].DNSName' --output text)"
-          deadline=$((SECONDS + 300))
-          until curl --fail --silent "http://$ALB_DNS/health"; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "Production health check did not pass within five minutes."
-              exit 1
-            fi
-            sleep 10
-          done
+          curl --fail --show-error --retry 5 --retry-delay 5 --retry-connrefused "http://$ALB_DNS/health"
       - name: Roll back to previous task definition
         if: failure() && steps.previous.outputs.task_definition != ''
         env:
